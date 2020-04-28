@@ -18,7 +18,7 @@
 
 Name:           python-%{srcname}
 Version:        2.3
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        PyCA's cryptography library
 
 Group:          Development/Libraries
@@ -27,6 +27,7 @@ URL:            https://cryptography.io/en/latest/
 Source0:        https://pypi.io/packages/source/c/%{srcname}/%{srcname}-%{version}.tar.gz
 
 Patch0001:      0001-Fixed-4380-do-not-assume-TLSv1-is-available-in-OpenS.patch
+Patch0002:      0002-FIPS-Dont-active-osrandom-engine.patch
 
 BuildRequires:  openssl-devel
 BuildRequires:  gcc
@@ -161,6 +162,10 @@ rm -f tests/hazmat/primitives/test_padding.py
 
 
 %changelog
+* Tue Nov 12 2019 Christian Heimes <cheimes@redhat.com> - 2.3-3
+- Don't activate custom osrandom engine for FIPS compliance
+- Resolves: rhbz#1762667
+
 * Mon Aug 13 2018 Christian Heimes <cheimes@redhat.com> - 2.3-2
 - Use TLSv1.2 in test as workaround for RHBZ#1615099
 - Resolves: RHBZ#1611738
