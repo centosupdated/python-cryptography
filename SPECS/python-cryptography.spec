@@ -1,24 +1,10 @@
-%if 0%{?fedora} || 0%{?rhel} > 7
-# Enable python3 build by default
-%bcond_without python3
-%else
-%bcond_with python3
-%endif
-
-%if 0%{?rhel} > 7
-# Disable python2 build by default
-%bcond_with python2
-%else
-%bcond_without python2
-%endif
-
 %{!?python3_pkgversion:%global python3_pkgversion 3}
 
 %global srcname cryptography
 
 Name:           python-%{srcname}
-Version:        2.3
-Release:        3%{?dist}
+Version:        3.2.1
+Release:        1%{?dist}
 Summary:        PyCA's cryptography library
 
 Group:          Development/Libraries
@@ -26,142 +12,78 @@ License:        ASL 2.0 or BSD
 URL:            https://cryptography.io/en/latest/
 Source0:        https://pypi.io/packages/source/c/%{srcname}/%{srcname}-%{version}.tar.gz
 
-Patch0001:      0001-Fixed-4380-do-not-assume-TLSv1-is-available-in-OpenS.patch
-Patch0002:      0002-FIPS-Dont-active-osrandom-engine.patch
+Patch0001:      0001-Re-add-deprecated-and-removed-features.patch
+Patch0002:      0002-Support-pytest-3.4.2.patch
+Patch0003:	0003-Skip-iso8601-test-cases.patch
 
 BuildRequires:  openssl-devel
 BuildRequires:  gcc
 
-%if 0%{?with_python2}
-BuildRequires:  python2-devel
-BuildRequires:  python2-pytest >= 3.2.1
-BuildRequires:  python2-setuptools
-BuildRequires:  python2-pretend
-BuildRequires:  python2-iso8601
-BuildRequires:  python2-cryptography-vectors = %{version}
-BuildRequires:  python2-asn1crypto >= 0.21
-BuildRequires:  python2-hypothesis >= 1.11.4
-BuildRequires:  python2-pytz
-
-BuildRequires:  python2-idna >= 2.1
-BuildRequires:  python2-six >= 1.4.1
-BuildRequires:  python2-cffi >= 1.7
-BuildRequires:  python2-enum34
-BuildRequires:  python2-ipaddress
-%endif
-
-%if 0%{?with_python3}
 BuildRequires:  python%{python3_pkgversion}-devel
-BuildRequires:  python%{python3_pkgversion}-pytest >= 3.2.1
+BuildRequires:  python%{python3_pkgversion}-pytest >= 3.4.2
 BuildRequires:  python%{python3_pkgversion}-setuptools
 BuildRequires:  python%{python3_pkgversion}-pretend
-BuildRequires:  python%{python3_pkgversion}-iso8601
+# BuildRequires:  python{python3_pkgversion}-iso8601
 BuildRequires:  python%{python3_pkgversion}-cryptography-vectors = %{version}
-BuildRequires:  python%{python3_pkgversion}-asn1crypto >= 0.21
-BuildRequires:  python%{python3_pkgversion}-hypothesis >= 1.11.4
 BuildRequires:  python%{python3_pkgversion}-pytz
-
-BuildRequires:  python%{python3_pkgversion}-idna >= 2.1
 BuildRequires:  python%{python3_pkgversion}-six >= 1.4.1
 BuildRequires:  python%{python3_pkgversion}-cffi >= 1.7
-%endif
 
 %description
 cryptography is a package designed to expose cryptographic primitives and
 recipes to Python developers.
 
-%if 0%{?with_python2}
-%package -n  python2-%{srcname}
-Group:          Development/Libraries
-Summary:        PyCA's cryptography library
-
-%if 0%{?with_python3}
-%{?python_provide:%python_provide python2-%{srcname}}
-%else
-Provides:       python-%{srcname}
-%endif
-
-Requires:       openssl-libs
-Requires:       python2-idna >= 2.1
-Requires:       python2-asn1crypto >= 0.21
-Requires:       python2-six >= 1.4.1
-Requires:       python2-cffi >= 1.7
-Requires:       python2-enum34
-Requires:       python2-ipaddress
-
-%description -n python2-%{srcname}
-cryptography is a package designed to expose cryptographic primitives and
-recipes to Python developers.
-%endif
-
-%if 0%{?with_python3}
 %package -n  python%{python3_pkgversion}-%{srcname}
 Group:          Development/Libraries
 Summary:        PyCA's cryptography library
 %{?python_provide:%python_provide python%{python3_pkgversion}-%{srcname}}
 
 Requires:       openssl-libs
-Requires:       python%{python3_pkgversion}-idna >= 2.1
-Requires:       python%{python3_pkgversion}-asn1crypto >= 0.21
 Requires:       python%{python3_pkgversion}-six >= 1.4.1
 Requires:       python%{python3_pkgversion}-cffi >= 1.7
 
 %description -n python%{python3_pkgversion}-%{srcname}
 cryptography is a package designed to expose cryptographic primitives and
 recipes to Python developers.
-%endif
+
 
 %prep
 %autosetup -p1 -n %{srcname}-%{version}
 
+
 %build
-%if 0%{?with_python2}
-%py2_build
-%endif
-%if 0%{?with_python3}
 %py3_build
-%endif
+
 
 %install
 # Actually other *.c and *.h are appropriate
 # see https://github.com/pyca/cryptography/issues/1463
 find . -name .keep -print -delete
-
-%if 0%{?with_python2}
-%py2_install
-%endif
-%if 0%{?with_python3}
 %py3_install
-%endif
 
 
 %check
 # workaround for pytest 3.2.0 bug https://github.com/pytest-dev/pytest/issues/2644
 rm -f tests/hazmat/primitives/test_padding.py
-%if 0%{?with_python2}
-%{__python2} setup.py test
-%endif
-%if 0%{?with_python3}
-%{__python3} setup.py test
-%endif
+# don't run hypothesis tests
+rm -rf tests/hypothesis
+PYTHONPATH=%{buildroot}%{python3_sitearch} %{__python3} -m pytest
 
-%if 0%{?with_python2}
-%files -n python2-%{srcname}
-%doc LICENSE LICENSE.APACHE LICENSE.BSD README.rst docs
-%{python2_sitearch}/%{srcname}
-%{python2_sitearch}/%{srcname}-%{version}-py*.egg-info
-%endif
 
-%if 0%{?with_python3}
 %files -n python%{python3_pkgversion}-%{srcname}
 %doc README.rst docs
 %license LICENSE LICENSE.APACHE LICENSE.BSD
 %{python3_sitearch}/%{srcname}
 %{python3_sitearch}/%{srcname}-%{version}-py*.egg-info
-%endif
 
 
 %changelog
+* Wed Oct 28 2020 Christian Heimes <cheimes@redhat.com> - 3.2.1-1
+- Rebase to upstream release 3.2.1
+- Resolves: rhbz#1873581
+- Resolves: rhbz#1778939
+- Removed dependencies on python-asn1crypto, python-idna
+
 * Tue Nov 12 2019 Christian Heimes <cheimes@redhat.com> - 2.3-3
 - Don't activate custom osrandom engine for FIPS compliance
 - Resolves: rhbz#1762667
