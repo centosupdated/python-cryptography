@@ -4,7 +4,7 @@
 
 Name:           python-%{srcname}
 Version:        3.2.1
-Release:        1%{?dist}
+Release:        3%{?dist}
 Summary:        PyCA's cryptography library
 
 Group:          Development/Libraries
@@ -15,6 +15,7 @@ Source0:        https://pypi.io/packages/source/c/%{srcname}/%{srcname}-%{versio
 Patch0001:      0001-Re-add-deprecated-and-removed-features.patch
 Patch0002:      0002-Support-pytest-3.4.2.patch
 Patch0003:	0003-Skip-iso8601-test-cases.patch
+Patch0004:	0004-Revert-remove-NPN-bindings.patch
 
 BuildRequires:  openssl-devel
 BuildRequires:  gcc
@@ -41,6 +42,8 @@ Summary:        PyCA's cryptography library
 Requires:       openssl-libs
 Requires:       python%{python3_pkgversion}-six >= 1.4.1
 Requires:       python%{python3_pkgversion}-cffi >= 1.7
+Conflicts:      python%{python3_pkgversion}-cryptography-vectors < %{version}
+Conflicts:      python%{python3_pkgversion}-cryptography-vectors > %{version}
 
 %description -n python%{python3_pkgversion}-%{srcname}
 cryptography is a package designed to expose cryptographic primitives and
@@ -78,6 +81,13 @@ PYTHONPATH=%{buildroot}%{python3_sitearch} %{__python3} -m pytest
 
 
 %changelog
+* Mon Dec 14 17:24:01 CET 2020 Christian Heimes <cheimes@redhat.com> - 3.2.1-3
+- Conflict with non-matching vector package
+
+* Mon Dec 14 14:19:42 CET 2020 Christian Heimes <cheimes@redhat.com> - 3.2.1-2
+- Re-add remove NPN bindings, required for pyOpenSSL
+- Resolves: rhbz#1907429
+
 * Wed Oct 28 2020 Christian Heimes <cheimes@redhat.com> - 3.2.1-1
 - Rebase to upstream release 3.2.1
 - Resolves: rhbz#1873581
