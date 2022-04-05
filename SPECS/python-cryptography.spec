@@ -6,8 +6,8 @@
 %global pyo3_version 0.13.1
 
 Name:           python-%{srcname}
-Version:        3.4.7
-Release:        8%{?dist}
+Version:        36.0.1
+Release:        1%{?dist}
 Summary:        PyCA's cryptography library
 
 License:        ASL 2.0 or BSD
@@ -17,14 +17,11 @@ Source0:        https://github.com/pyca/cryptography/archive/%{version}/%{srcnam
 Source1:        cryptography-%{version}-vendor.tar.bz2
 Source2:        conftest-skipper.py
 
-# OpenSSL 3.0.0 patches
-Patch1:         0001-fix-pkcs12-parse-ordering.-fixes-5872-5879.patch
-Patch2:         0002-WIP-3.0.0-support-5250.patch
-Patch3:         0003-switch-to-using-EVP_PKEY_derive-instead-of-DH_comput.patch
-Patch4:         0004-3.0.0-deprecated-func-and-it-isn-t-useful-to-us-in-g.patch
-Patch5:         0005-remove-unneeded-binding-6150.patch
-# OpenSSL 3.0.1 patches
-Patch6:		0006-Specify-the-out-length-for-poly1305.patch
+Patch1:		0001-Block-TripleDES-in-FIPS-mode-6879.patch
+Patch2:		0002-Disable-DSA-tests-in-FIPS-mode-6916.patch
+Patch3:		0003-fixes-6927-handle-negative-return-values-from-openss.patch
+Patch4:		0004-Disable-test_openssl_assert_error_on_stack-in-FIPS-m.patch
+Patch5:		0005-Fixed-serialization-of-keyusage-ext-with-no-bits-693.patch
 
 ExclusiveArch:  %{rust_arches}
 
@@ -110,13 +107,15 @@ rm -rf tests/hypothesis
 cat < %{SOURCE2} >> tests/conftest.py
 %endif
 
-# see https://github.com/pyca/cryptography/issues/4885 and
-# see https://bugzilla.redhat.com/show_bug.cgi?id=1761194 for deselected tests
+# enable SHA-1 signatures for RSA tests
+# also see https://github.com/pyca/cryptography/pull/6931 and rhbz#2060343
+export OPENSSL_ENABLE_SHA1_SIGNATURES=yes
+
 # see rhbz#2042413 for memleak. It's unstable with openssl 3.0.1 and makes
 # not much sense for downstream testing.
 PYTHONPATH=${PWD}/vectors:%{buildroot}%{python3_sitearch} \
     %{__python3} -m pytest \
-    -k "not (test_buffer_protocol_alternate_modes or test_dh_parameters_supported or test_load_ecdsa_no_named_curve or test_openssl_memleak)"
+    -k "not (test_openssl_memleak)"
 %endif
 
 %files -n python%{python3_pkgversion}-%{srcname}
@@ -126,6 +125,16 @@ PYTHONPATH=${PWD}/vectors:%{buildroot}%{python3_sitearch} \
 %{python3_sitearch}/%{srcname}-%{version}-py*.egg-info
 
 %changelog
+* Fri Mar 04 2022 Christian Heimes <cheimes@redhat.com> - 36.0.1-6
+- Rebase to 36.0.1, related: rhbz#2059630, rhbz#2060787
+- OpenSSL 3.0 FIPS mode is now detected correctly, related: rhbz#2054785
+- Fix error check from EVP_PKEY_CTX_set_signature_md, related: rhbz#2060343
+- Block 3DES in FIPS mode, related: rhbz#2055209
+- Disable DSA tests in FIPS mode
+- Enable SHA1 signatures in test suite
+- Fix serialization of keyusage ext with no bits
+- Re-enable tests that are passing again
+
 * Tue Feb 08 2022 Tomas Orsava <torsava@redhat.com> - 3.4.7-8
 - Skip unstable memleak tests, backported from Fedora (BZ#2042413)
 - Related: rhbz#1990421
